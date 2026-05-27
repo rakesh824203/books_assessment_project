@@ -143,7 +143,7 @@ php spark db:seed BooksSeeder
 JWT settings are available inside `.env`:
 
 ```env
-jwt.secret = "your-secret-key"
+jwt.secret = ""
 jwt.algo   = "HS256"
 jwt.ttl    = 86400
 jwt.issuer = "ci4-books"
@@ -313,20 +313,7 @@ base_url = http://localhost/books_assessment_project
 
 ---
 
-# Deliverables
 
-- Complete CodeIgniter 4 source code
-- SQL dump file
-- README documentation
-- Postman collection
-
----
-
-# Note
-
-This project was created for assessment purposes with focus on clean code structure, authentication handling and proper MVC implementation in CodeIgniter 4.
-
----
 
 # License
 
