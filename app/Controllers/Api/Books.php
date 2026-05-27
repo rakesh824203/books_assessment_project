@@ -36,7 +36,7 @@ class Books extends BaseApiController
     {
         $model = new BookModel();
 
-        $book = $model->findActive((int)$id);
+        $book = $model->findActive($id);
 
         if (!$book) {
             return $this->respond([
@@ -54,57 +54,71 @@ class Books extends BaseApiController
 
     public function create()
     {
-        $data = $this->request->getPost();
-
-        $rules = [
-            'title'          => 'required|min_length[1]|max_length[200]',
-            'author'         => 'required|min_length[1]|max_length[150]',
-            'price'          => 'required|numeric|greater_than_equal_to[0]',
-            'published_date' => 'permit_empty|valid_date[Y-m-d]',
-            'cover_image'    => 'uploaded[cover_image]|max_size[cover_image,2048]|is_image[cover_image]'
-        ];
-
-        if (!$this->validate($rules)) {
-            return $this->respond([
-                'errors' => $this->validator->getErrors()
-            ], 422);
-        }
-
-        $image = $this->request->getFile('cover_image');
-
-        $imageName = null;
-
-        if ($image && $image->isValid() && !$image->hasMoved()) {
-
-            $imageName = $image->getRandomName();
-
-            $image->move(FCPATH . 'public/assets/image/', $imageName);
-        }
-
-        $bookData = [
-            'title'          => trim($data['title']),
-            'author'         => trim($data['author']),
-            'price'          => $data['price'],
-            'published_date' => $data['published_date'] ?? null,
-            'cover_image'    => 'assets/image/' . $imageName
-        ];
-
         $model = new BookModel();
 
-        $id = $model->insert($bookData, true);
+        $data = $this->request->getJSON(true);
 
-        return $this->respondCreated([
+        if (empty($data)) {
+            return $this->respond([
+                'message' => 'No data provided'
+            ]);
+        }
+
+        $rules = [
+            'title'          => 'required|max_length[200]',
+            'author'         => 'required|max_length[150]',
+            'price'          => 'required|numeric',
+            'published_date' => 'permit_empty|valid_date[Y-m-d]',
+            'cover_image'    => 'required'
+        ];
+
+        if (!$this->validateData($data, $rules)) {
+            return $this->respond([
+                'message' => 'Validation failed',
+                'errors'  => $this->validator->getErrors()
+            ]);
+        }
+
+        if (!empty($data['cover_image'])) {
+
+            $image = $data['cover_image'];
+
+            $image = str_replace(' ', '+', $image);
+
+            if (strpos($image, ',') !== false) {
+                $image = explode(',', $image)[1];
+            }
+
+            $imageBinary = base64_decode($image);
+
+            if ($imageBinary === false) {
+                return $this->respond([
+                    'message' => 'Invalid base64 image'
+                ]);
+            }
+
+            $fileName = uniqid() . '.png';
+
+            $path = FCPATH . 'public/assets/image/' . $fileName;
+
+            file_put_contents($path, $imageBinary);
+
+            $data['cover_image'] = 'public/assets/image/' . $fileName;
+        }
+
+        $id = $model->insert($data);
+
+        return $this->respond([
             'message' => 'Book created successfully',
-            'data'    => $model->find($id)
+            'id'      => $id
         ]);
     }
 
     public function update($id)
     {
-        // echo $id;die;
         $bookModel = new BookModel();
 
-        $book = $bookModel->findActive((int)$id);
+        $book = $bookModel->find($id);
 
         if (!$book) {
             return $this->respond([
@@ -112,31 +126,37 @@ class Books extends BaseApiController
             ]);
         }
 
-        $data = $this->request->getPost();
+        $data = $this->request->getJSON(true);
 
-        $rules = [
-            'title'          => 'permit_empty|max_length[200]',
-            'author'         => 'permit_empty|max_length[150]',
-            'price'          => 'permit_empty|numeric',
-            'published_date' => 'permit_empty|valid_date[Y-m-d]',
-            'cover_image'    => 'permit_empty|max_size[cover_image,2048]|is_image[cover_image]'
-        ];
-
-        if (!$this->validate($rules)) {
+        if (empty($data)) {
             return $this->respond([
-                'errors' => $this->validator->getErrors()
+                'message' => 'No data received'
             ]);
         }
 
-        $image = $this->request->getFile('cover_image');
+        if (!empty($data['cover_image'])) {
 
-        if ($image && $image->isValid() && !$image->hasMoved()) {
+            $image = $data['cover_image'];
 
-            $imageName = $image->getRandomName();
+            $image = str_replace(' ', '+', $image);
 
-            $image->move(ROOTPATH . 'public/assets/image/', $imageName);
+            if (strpos($image, ',') !== false) {
+                $image = explode(',', $image)[1];
+            }
+
+            $imageBinary = base64_decode($image);
+
+            $imageName = uniqid() . '.png';
+
+            file_put_contents(
+                ROOTPATH . 'public/assets/image/' . $imageName,
+                $imageBinary
+            );
 
             $data['cover_image'] = 'public/assets/image/' . $imageName;
+        } else {
+
+            $data['cover_image'] = $book['cover_image'];
         }
 
         $bookModel->update($id, $data);
@@ -164,22 +184,5 @@ class Books extends BaseApiController
         return $this->respond([
             'id' => (int)$id
         ]);
-    }
-
-    private function sanitize(array $data): array
-    {
-        $allowed = ['title', 'author', 'cover_image', 'price', 'published_date'];
-
-        $out = [];
-
-        foreach ($allowed as $key) {
-            if (array_key_exists($key, $data)) {
-                $out[$key] = is_string($data[$key])
-                    ? trim($data[$key])
-                    : $data[$key];
-            }
-        }
-
-        return $out;
     }
 }

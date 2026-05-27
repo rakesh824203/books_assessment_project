@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "CI4 Books API",
+    "name": "Books API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
 
@@ -175,7 +175,7 @@
 
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Test Book\",\n  \"author\": \"Rakesh Kumar\",\n  \"price\": 499\n}"
+              "raw": "{\n  \"title\": \"Test Book\",\n  \"author\": \"Rakesh Kumar\",\n  \"price\": 499,\n  \"published_date\": \"2025-05-27\",\n  \"cover_image\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...\"\n}"
             }
           }
         },
@@ -203,7 +203,7 @@
 
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"price\": 599\n}"
+              "raw": "{\n  \"title\": \"Updated Book\",\n  \"price\": 599\n}"
             }
           }
         },
